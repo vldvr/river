@@ -9,7 +9,7 @@ import { useApp } from '../store/app'
 import { useScene } from '../store/scene'
 import { betInput, parseBetInput } from '../lib/betInput'
 
-type Pre = 'none' | 'checkFold' | 'callAny'
+type Pre = 'none' | 'checkFold' | 'callAny' | number
 
 export function ActionBar() {
   const view = useApp((s) => s.view)
@@ -32,11 +32,15 @@ export function ActionBar() {
   const hand = view?.hand ?? null
   const myTurn = !!legal && heroSeat !== null && toAct === heroSeat && legal.seat === heroSeat && !view?.paused
   const me = heroSeat !== null ? sceneSeats[heroSeat] : undefined
-  const canPre = live && !!me && !me.folded && !me.allIn && !myTurn
+  const canPre = !view?.paused && hand?.handNo === handNo && !hand.done && live && !!me && !me.folded && !me.allIn && !myTurn
   // Если до меня уже есть ставка (например, на префлопе без блайнда), чек невозможен: это просто фолд.
   const mustCall = !!me && Object.values(sceneSeats).some((s) => s.bet > me.bet)
 
+  const price = Math.max(0, ...Object.values(sceneSeats).map((s) => s.bet - (me?.bet ?? 0)))
   const [pre, setPre] = useState<Pre>('none')
+  useEffect(() => {
+    if (typeof pre === 'number' && price > pre) setPre('none')
+  }, [price, pre])
   const [amount, setAmount] = useState(0)
   const [draft, setDraft] = useState<string | null>(null)
   function sizeTo(value: number | ((previous: number) => number)) {
@@ -92,12 +96,12 @@ export function ActionBar() {
   const preRef = useRef(pre)
   preRef.current = pre
   useEffect(() => {
-    if (!myTurn || !legal) return
+    if (!myTurn || !legal || handNo !== hand?.handNo) return
     const p = preRef.current
     if (p === 'none') return
     setPre('none')
     if (p === 'checkFold') act(legal.canCheck ? { type: 'check' } : { type: 'fold' })
-    if (p === 'callAny') act(legal.canCheck ? { type: 'check' } : { type: 'call' })
+    if (p === 'callAny' || (typeof p === 'number' && legal.toCall <= p)) act(legal.canCheck ? { type: 'check' } : { type: 'call' })
   }, [myTurn, turnKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const waiting = sentKey === turnKey
@@ -111,12 +115,21 @@ export function ActionBar() {
   }
 
   useEffect(() => {
-    if (!visible || !legal) return
+    if (!visible && !canPre) return
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.querySelector('[aria-modal="true"]')) return
       const editingAmount = el === amountRef.current
-      if (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !editingAmount && (el as HTMLInputElement).type !== 'range')) return
+      if (el.closest('.replay input') || el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !editingAmount && (el as HTMLInputElement).type !== 'range')) return
+      if (document.querySelector('.react__menu') || (e.repeat && ['KeyF', 'KeyC', 'KeyR'].includes(e.code))) return
+      if (canPre) {
+        if (e.code === 'KeyF') setPre((p) => p === 'checkFold' ? 'none' : 'checkFold')
+        else if (e.code === 'KeyC') setPre((p) => typeof p === 'number' ? 'none' : price)
+        else return
+        e.preventDefault()
+        return
+      }
+      if (!legal) return
       if (editingAmount && e.code !== 'Enter' && e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return
       if (!editingAmount && /^\d$/.test(e.key) && legal.canRaise && amountRef.current) {
         amountRef.current.focus()
@@ -233,7 +246,10 @@ export function ActionBar() {
             exit={{ opacity: 0, y: 8, transition: { duration: 0.12 } }}
           >
             <PreToggle on={pre === 'checkFold'} onClick={() => setPre(pre === 'checkFold' ? 'none' : 'checkFold')}>
-              {mustCall ? 'Фолд' : 'Чек или фолд'}
+              {mustCall ? 'Фолд' : 'Чек или фолд'} · F
+            </PreToggle>
+            <PreToggle on={typeof pre === 'number'} onClick={() => setPre(typeof pre === 'number' ? 'none' : price)}>
+              {price ? `Колл ${money(Math.min(price, me?.stack ?? 0))}` : 'Чек'} · C
             </PreToggle>
             <PreToggle on={pre === 'callAny'} onClick={() => setPre(pre === 'callAny' ? 'none' : 'callAny')}>
               Колл любой

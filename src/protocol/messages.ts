@@ -10,7 +10,7 @@ export type CardBack = (typeof CARD_BACKS)[number]
 const cardBackSchema = z.enum(CARD_BACKS).optional().catch(undefined)
 
 /** Быстрые реакции за столом. */
-export const REACTIONS = ['Красиво', 'Блеф!', 'Ну ты и рыба', 'Повезло', 'Спасибо', 'Ой всё', 'GG', 'Думай быстрее'] as const
+export const REACTIONS = ['Красиво', 'Блеф!', 'Ну ты и рыба', 'Повезло', 'Спасибо', 'Ой всё', 'GG', 'Думай быстрее', 'У тебя туз порван'] as const
 
 /** Аватар: webp/png/jpeg data-URL, до ~48 КБ. */
 const avatarSchema = z

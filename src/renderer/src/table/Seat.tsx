@@ -203,7 +203,7 @@ export const SeatCards = memo(function SeatCards({
   const spread = place.hero ? size.w * 0.64 : size.w * 0.5
   const sh = shadowFor(place.cards, place.hero ? 12 : 7)
   return (
-    <div className={`seat-cards ${place.hero ? 'is-hero' : ''}`} style={{ left: place.cards.x, top: place.cards.y }}>
+    <div className={`seat-cards ${place.hero ? 'is-hero' : ''} ${seat.folded ? 'is-folded' : ''}`} style={{ left: place.cards.x, top: place.cards.y }}>
       <AnimatePresence>
         {cards?.map((c, i) => {
           const inBest = !!c && !!best?.includes(c)

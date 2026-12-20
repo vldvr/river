@@ -42,11 +42,12 @@ export function Game() {
     )
   }
 
+  const docked = side && view.phase === 'playing' && view.config.game !== 'blackjack'
   const host = isHost()
   // Хост в идущей партии подводит итог у всех, а не закрывает стол.
   const ending = view.phase === 'playing'
   return (
-    <div className={`game ${isMac ? 'is-mac' : ''}`}>
+    <div className={`game ${docked ? 'with-history' : ''} ${isMac ? 'is-mac' : ''}`}>
       {view.config.game === 'blackjack' ? <BjTable /> : <Table />}
       <TopBar onSettings={() => setSettings(true)} onSide={() => setSide((s) => !s)} onLeave={() => setConfirmLeave(true)} onProfile={() => setProfile(true)} />
       <div className="game__center">

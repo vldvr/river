@@ -1,3 +1,4 @@
+import type { Frame } from '../choreo/replay'
 import { create } from 'zustand'
 import type { CardBack, TableView } from '../../../protocol/index.ts'
 import type { UpdateState } from '../../../preload/api'
@@ -61,6 +62,7 @@ export interface LogLine {
   id: number
   hand: number
   text: string
+  replay?: Frame[]
   strong?: boolean
 }
 

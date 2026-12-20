@@ -78,8 +78,11 @@ export function seatPlaces(seats: number[], heroSeat: number | null): Map<number
     // Карты соседа: к центру стола, у верхних мест сбоку, чтобы не закрывать табличку с именем.
     const cards = hero ? { x: 800, y: 680 } : top ? { x: pos.x + 104, y: pos.y + 4 } : { x: pos.x + nx * 116, y: pos.y + ny * 116 - 6 }
     // Ставка: на сукне перед игроком.
-    const reach = top ? 172 : 196
-    const bet = hero ? { x: 800, y: 572 } : { x: pos.x + nx * reach, y: pos.y + ny * reach }
+    const reach = top ? 172 : Math.abs(nx) > 0.9 ? 278 : 236
+    // Нижние соседи оставляют место для крупных карт и ставки перед героем.
+    const bet = pos.y > 700 && pos.x !== CENTER.x
+      ? { x: pos.x + Math.sign(nx) * 120, y: pos.y - 175 }
+      : { x: pos.x + nx * reach, y: pos.y + ny * reach }
     // Баттон: чуть сбоку от линии к центру.
     const side = { x: -ny, y: nx }
     const bAnchor = { x: pos.x + nx * 150, y: pos.y + ny * 150 }

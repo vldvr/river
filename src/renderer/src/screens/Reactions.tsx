@@ -4,7 +4,7 @@ import { ChatTeardropText } from '@phosphor-icons/react'
 import { REACTIONS } from '../../../protocol/index.ts'
 import { react } from '../net/connection'
 
-/** Быстрые фразы над своим местом. Клавиши 1–8, пока меню открыто. */
+/** Быстрые фразы над своим местом. Клавиши 1–9, пока меню открыто. */
 export function Reactions() {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)

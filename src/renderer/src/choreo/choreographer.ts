@@ -3,7 +3,7 @@ import type { TableView, ViewEvent } from '../../../protocol/index.ts'
 import { sound } from '../audio/sound'
 import { chips } from '../lib/format'
 import { native } from '../lib/native'
-import { logEvent } from './log'
+import { logEvent, resetLog } from './log'
 import { bjApplyView, bjStep } from './bj'
 import { useApp } from '../store/app'
 import { sceneFromView, useScene, type SceneSeat } from '../store/scene'
@@ -51,6 +51,7 @@ function nameOf(view: TableView, id: string): string {
 
 /** Сцена сразу по состоянию хоста, без анимаций (вход, переподключение, догоняние). */
 export function resetScene(view: TableView, receivedAt = performance.now()) {
+  resetLog(view)
   generation++
   queue.length = 0
   running = false
@@ -216,7 +217,7 @@ async function step(e: ViewEvent, view: TableView, k: number, revealed: boolean,
       S.set({ toAct: null, turnEndsAt: null })
       const p = place(e.seat)
       if (e.kind === 'fold') {
-        S.patchSeat(e.seat, { folded: true, cards: null, label: { kind: 'fold', amount: 0 } })
+        S.patchSeat(e.seat, { folded: true, ...(p?.hero ? {} : { cards: null }), label: { kind: 'fold', amount: 0 } })
         sound.play('shove', { volume: 0.45 })
         await wait(T.fold * k, gen)
         return

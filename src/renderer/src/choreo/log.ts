@@ -1,14 +1,21 @@
 import type { TableView, ViewEvent } from '../../../protocol/index.ts'
 import { chips } from '../lib/format'
 import { useApp } from '../store/app'
+import { STREET, nextFrame, type Frame } from './replay'
+
+let frames: Frame[] = []
+export function resetLog(view: TableView) {
+  frames = []
+  hand = view.hand?.handNo ?? 0
+  seatIds = new Map(view.hand?.seats.map((s) => [s.seat, s.id]))
+}
 
 const SUIT: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' }
-const STREET: Record<string, string> = { flop: 'Флоп', turn: 'Тёрн', river: 'Ривер' }
 
 let seatIds = new Map<number, string>()
 let hand = 0
 
-function cardText(c: string) {
+export function cardText(c: string) {
   return `${c[0] === 'T' ? '10' : c[0]}${SUIT[c[1]!]}`
 }
 
@@ -19,7 +26,29 @@ function name(view: TableView, seat: number) {
 
 /** Строчка в ленту раздач для события. */
 export function logEvent(e: ViewEvent, view: TableView) {
-  const push = useApp.getState().pushLog
+  const lines: string[] = []
+  writeEvent(e, view, (n, text, strong) => {
+    lines.push(text)
+    useApp.getState().pushLog(n, text, strong)
+  })
+  if (e.t === 'start' || e.t === 'bj_round') frames = []
+  if (e.t === 'end' && frames.length) {
+    const final = frames[frames.length - 1]!
+    if (final.pot === 0 && e.stacks.every((s) => final.players.some((p) => p.seat === s.seat && p.stack === s.stack))) {
+      const replay = frames
+      useApp.setState(({ log }) => ({
+        log: log.map((line, i) => i === log.length - 1 && line.hand === hand ? { ...line, replay } : line),
+      }))
+    }
+    frames = []
+    return
+  }
+  const hero = view.hand?.seats.find((s) => s.id === view.you.id)?.seat
+  const frame = nextFrame(frames[frames.length - 1], e, lines.join(' · '), (seat) => name(view, seat), hero)
+  if (frame) frames.push(frame)
+}
+
+function writeEvent(e: ViewEvent, view: TableView, push: (n: number, text: string, strong?: boolean) => void) {
   switch (e.t) {
     case 'start':
       hand = e.handNo

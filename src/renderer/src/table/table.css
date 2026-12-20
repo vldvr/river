@@ -154,9 +154,14 @@
   font-weight: 700;
 }
 
+.seat-cards.is-folded {
+  opacity: 0.62;
+  filter: grayscale(65%);
+}
+
 .bet {
   position: absolute;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -164,6 +169,7 @@
 }
 
 .bet__amount {
+  white-space: nowrap;
   padding: 2px 10px;
   border-radius: var(--radius-pill);
   background: rgb(0 0 0 / 0.42);

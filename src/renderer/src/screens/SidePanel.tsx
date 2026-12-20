@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { PaperPlaneRight, X } from '@phosphor-icons/react'
+import { Replay } from './Replay'
+import type { Frame } from '../choreo/replay'
 import { send } from '../net/connection'
 import { useApp } from '../store/app'
 
@@ -12,14 +14,36 @@ export function SidePanel({ open, onClose }: { open: boolean; onClose(): void })
   const [text, setText] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (open) useApp.setState({ unread: 0 })
-  }, [open, chat.length])
+  const [replay, setReplay] = useState<{ hand: number; frames: Frame[] } | null>(null)
+  const positions = useRef<Record<'log' | 'chat', { id: string; offset: number } | null>>({ log: null, chat: null })
+  const reading = tab === 'log' && replay !== null
+  const lastMessage = chat.at(-1)?.id
 
   useEffect(() => {
+    if (open && tab === 'chat') useApp.setState({ unread: 0 })
+  }, [open, lastMessage, tab])
+
+  function remember(el: HTMLDivElement) {
+    if (reading) return
+    const top = el.getBoundingClientRect().top
+    const row = Array.from(el.querySelectorAll<HTMLElement>('[data-row]')).find((r) => r.getBoundingClientRect().bottom > top)
+    positions.current[tab] = row && el.scrollHeight - el.scrollTop - el.clientHeight > 8
+      ? { id: row.dataset.row!, offset: row.getBoundingClientRect().top - top }
+      : null
+  }
+
+  // Anchor by line ID even when the oldest entries drop out of the bounded history.
+  useLayoutEffect(() => {
     const el = listRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [chat.length, log.length, tab, open])
+    if (!open || !el || reading) return
+    const pos = positions.current[tab]
+    if (!pos) el.scrollTop = el.scrollHeight
+    else {
+      const row = el.querySelector<HTMLElement>(`[data-row="${pos.id}"]`)
+      if (row) el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - pos.offset
+      else el.scrollTop = 0
+    }
+  }, [open, tab, reading, tab === 'chat' ? chat : log])
 
   const hands = useMemo(() => {
     const groups = new Map<number, typeof log>()
@@ -53,7 +77,7 @@ export function SidePanel({ open, onClose }: { open: boolean; onClose(): void })
               <button aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}>
                 Чат
               </button>
-              <button aria-pressed={tab === 'log'} onClick={() => setTab('log')}>
+              <button aria-pressed={tab === 'log'} onClick={() => { setTab('log'); setReplay(null) }}>
                 Раздачи
               </button>
             </div>
@@ -62,27 +86,29 @@ export function SidePanel({ open, onClose }: { open: boolean; onClose(): void })
             </button>
           </div>
 
-          <div className="side__list" ref={listRef}>
+          <div key={reading ? 'replay' : tab} className="side__list" ref={listRef} onScroll={(e) => remember(e.currentTarget)}>
+            {reading && <Replay {...replay} back={() => setReplay(null)} />}
             {tab === 'chat' &&
               (chat.length === 0 ? (
                 <p className="side__empty">Здесь будет переписка за столом. Напиши первым.</p>
               ) : (
                 chat.map((m) => (
-                  <div key={m.id} className={`msg ${m.from === you ? 'is-me' : ''}`}>
+                  <div key={m.id} data-row={m.id} className={`msg ${m.from === you ? 'is-me' : ''}`}>
                     <span className="msg__name">{m.name}</span>
                     <span className="msg__text">{m.text}</span>
                   </div>
                 ))
               ))}
-            {tab === 'log' &&
+            {tab === 'log' && !reading &&
               (hands.length === 0 ? (
                 <p className="side__empty">История появится после первой раздачи.</p>
               ) : (
                 hands.map(([hand, lines]) => (
                   <div key={hand} className="loghand">
                     {lines.map((l) => (
-                      <div key={l.id} className={`logline ${l.strong ? 'is-strong' : ''}`}>
+                      <div key={l.id} data-row={l.id} className={`logline ${l.strong ? 'is-strong' : ''}`}>
                         {l.text}
+                        {l.replay && <button className="logline__replay" onClick={() => setReplay({ hand, frames: l.replay! })}>Повтор</button>}
                       </div>
                     ))}
                   </div>

@@ -46,7 +46,7 @@ async function player(id, name) {
       secret: id === 'host' ? '0123456789ABCDEFGHJK' : '0123456789ABCDEFGHJM' }))
     localStorage.setItem('river.settings', JSON.stringify({ felt: 'wine', reduceMotion: true }))
     localStorage.setItem('river.lastConfig', JSON.stringify({ turnSeconds: 8 }))
-    localStorage.setItem('river.seenVersion', JSON.stringify('1.8.3'))
+    localStorage.setItem('river.seenVersion', JSON.stringify('1.8.4'))
     localStorage.setItem('river.relay', 'ws://127.0.0.1:47982/ws')
   }, { id, name })
   await win.reload()

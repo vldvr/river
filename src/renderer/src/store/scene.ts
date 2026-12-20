@@ -135,7 +135,7 @@ export function sceneFromView(view: TableView, prev: Scene): Partial<Scene> {
       bet: s.bet,
       folded: s.folded,
       allIn: s.allIn,
-      cards: s.folded ? null : s.cards ? [...s.cards] : [null, null],
+      cards: s.folded && (s.id !== view.you.id || h.done) ? null : s.cards ? [...s.cards] : [null, null],
       label: s.lastAction ? { kind: s.lastAction.kind, amount: s.lastAction.amount } : null,
       handName: showdown.get(s.seat)?.name ?? null,
       shown: !s.folded && (showdown.has(s.seat) || (revealed && !!s.cards) || (sameHand && !!prev.seats[s.seat]?.shown)),

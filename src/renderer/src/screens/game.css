@@ -1164,3 +1164,51 @@
 .seat__rating {
   flex-shrink: 0;
 }
+
+.side__list { overflow-anchor: none; }
+.logline__replay, .replay button {
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 6px 10px;
+  background: var(--room-3);
+  color: var(--lamp);
+  font-size: 13px;
+}
+.logline__replay { margin: 5px 0 0 6px; }
+.logline__replay:hover, .replay button:hover, .replay button[aria-pressed=true] { background: var(--lamp-24); }
+.replay { display: grid; gap: 8px; font-size: 14px; min-width: 0; }
+.replay header, .replay footer, .replay nav, .replay__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.replay nav button { padding: 6px 8px; }
+.replay button:disabled { opacity: 0.4; }
+.replay input { width: 100%; accent-color: var(--lamp); }
+.replay__felt {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 86px;
+  background: #184435;
+  border-radius: var(--radius-m);
+}
+.replay__cards { display: flex; gap: 3px; }
+.replay__cards b {
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #17211d;
+}
+.replay__cards .red { color: #b12039; }
+.replay__felt b { padding: 6px; font-size: 17px; }
+.replay__action { min-height: 42px; color: var(--lamp); overflow-wrap: anywhere; }
+.replay__row { gap: 8px; padding: 5px; border-bottom: 1px solid var(--line); }
+.replay__row.active { background: var(--lamp-24); border-radius: 6px; }
+.replay__row span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.replay__row small { color: var(--muted); }
+
+.game.with-history .stage-host { right: 360px; bottom: 148px; }
+.game.with-history .actionbar-host { right: 370px; }

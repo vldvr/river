@@ -27,13 +27,14 @@ win.on('pageerror', (e) => errors.push(e.message))
 win.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 
 try {
-  await win.waitForLoadState('domcontentloaded')
+  await win.waitForSelector('.home__foot', { state: 'attached' })
   await win.evaluate(() => {
     localStorage.clear()
+    localStorage.setItem('river.seenVersion', JSON.stringify('1.8.3'))
     localStorage.setItem('river.profile', JSON.stringify({ name: 'Смоук', color: '#e0a458', avatar: null, token: '' }))
   })
   await win.reload()
-  // Игрок с именем, но без запомненной версии считается обновившимся: ему показывают «Что нового».
+  // После обновления показываем «Что нового».
   await win.waitForSelector('.notes', { timeout: 20_000 })
   await win.waitForTimeout(900) // окно и пункты появляются с анимацией
   await win.screenshot({ path: resolve(out, '0-whats-new.png') })
@@ -71,6 +72,14 @@ try {
   const hands = await win.$$eval('.loghand', (els) => els.length)
   console.log('сыграно раздач:', hands)
   await win.screenshot({ path: resolve(out, '4-history.png') })
+  const repeat = win.locator('.logline__replay').first()
+  await repeat.click({ timeout: 5000 })
+  await win.click('.replay footer button:last-child')
+  await win.waitForSelector('.replay__row.active')
+  await win.locator('.replay nav button').last().click()
+  await win.screenshot({ path: resolve(out, '5-replay.png') })
+  await win.click('.replay header button')
+  await win.waitForSelector('.loghand')
   if (hands < 2) fail(`слишком мало раздач: ${hands}`)
 } catch (e) {
   await win.screenshot({ path: resolve(out, 'error.png') }).catch(() => {})
