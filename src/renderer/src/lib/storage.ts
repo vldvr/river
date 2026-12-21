@@ -1,6 +1,7 @@
+import { slot } from './launcher'
 // ?profile=b разводит настройки по вкладкам: так в одном браузере можно сыграть за нескольких.
 const profileParam = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('profile') : null
-const PREFIX = profileParam ? `river.${profileParam}.` : 'river.'
+const PREFIX = slot || (profileParam ? `river.${profileParam}.` : 'river.')
 
 export function load<T>(key: string, fallback: T): T {
   try {

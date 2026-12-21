@@ -1,8 +1,10 @@
+import { linkedCode } from '../lib/launcher'
 import type { ClientMessage, ClientTransport, HostMessage } from '../../../protocol/index.ts'
 import type { HostServer, Session } from '../../../host/index.ts'
 
 /** Сервер комнат на russia. Для разработки: ?relay=ws://127.0.0.1:8787/ws или localStorage river.relay. */
 export const RELAY_URL = (() => {
+  if (linkedCode) return 'wss://river.wkiseven.me/ws'
   if (typeof location !== 'undefined') {
     const q = new URLSearchParams(location.search).get('relay')
     if (q) return q

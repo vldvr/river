@@ -1,3 +1,4 @@
+import { loadLauncherPlayer } from './lib/launcher'
 // Import the store only after migration: its initializer creates a new identity on first use.
 async function boot() {
   if (import.meta.env.MODE === 'relay-qa') {
@@ -28,6 +29,7 @@ async function boot() {
       return
     }
   }
+  await loadLauncherPlayer()
   await import('./render')
   if (import.meta.env.MODE === 'relay-qa') await import('./relay-qa')
 }

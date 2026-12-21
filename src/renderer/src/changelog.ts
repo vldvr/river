@@ -22,6 +22,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.8.5',
+    date: '2026-12-21',
+    title: 'Профиль Seven Save',
+    changes: [
+      { kind: 'new', title: 'Имя и аватар', text: 'При запуске из Seven Save появится твой профиль. При первом входе выбери прежние сохранения или начни отдельно.' },
+      { kind: 'better', title: 'Рейтинг Ривера', text: 'Привяжи код из профиля Ривера в лаунчере. После смены аккаунта перезапусти игру.' },
+    ],
+  },
+  {
     version: '1.8.4',
     date: '2026-12-20',
     title: 'Повтор раздачи',

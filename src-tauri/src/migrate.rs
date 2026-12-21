@@ -1,4 +1,4 @@
-use rusty_leveldb::{Options, DB};
+use rusty_leveldb::{LdbIterator, Options, DB};
 use std::{collections::BTreeMap, fs, path::Path};
 
 // Chromium uses a one-byte string tag followed by Latin-1 or little-endian UTF-16.
@@ -10,6 +10,20 @@ fn decode(bytes: &[u8]) -> Result<String, String> {
             String::from_utf16(&units).map_err(|_| "Некорректная строка сохранения".into())
         }
         _ => Err("Неизвестный формат сохранения".into()),
+    }
+}
+
+fn account_field(key: &str) -> Option<&str> {
+    if let Some(field) = key.strip_prefix("guest.") { return Some(field); }
+    if let Some(scoped) = key.strip_prefix("ss-") {
+        let (id, field) = scoped.split_once('.')?;
+        if id.len() != 64 || !id.bytes().all(|c| c.is_ascii_hexdigit()) { return None; }
+        if let Some((rating, nested)) = field.split_once('.') {
+            if rating.len() == 64 && rating.bytes().all(|c| c.is_ascii_hexdigit()) { return Some(nested); }
+        }
+        Some(field)
+    } else {
+        Some(key)
     }
 }
 
@@ -30,15 +44,46 @@ pub fn read(dir: &Path) -> Result<BTreeMap<String, String>, String> {
     }
     let mut db = DB::open(copy.path(), Options { create_if_missing: false, paranoid_checks: true, ..Default::default() })
         .map_err(|e| e.to_string())?;
-    let snapshot = db.get_snapshot();
-    for key in ["profile", "settings", "snapshot", "lastConfig", "seenVersion"] {
-        let name = format!("river.{key}");
-        let storage_key = format!("_file://\0\x01{name}");
-        if let Some(bytes) = db.get_at(&snapshot, storage_key.as_bytes()).map_err(|e| e.to_string())? {
-            let value = decode(&bytes)?;
-            serde_json::from_str::<serde_json::Value>(&value).map_err(|_| "Не удалось прочитать данные игры".to_string())?;
-            values.insert(name, value);
+    let prefix = b"_file://\0\x01river.";
+    let mut entries = db.new_iter().map_err(|e| e.to_string())?;
+    entries.seek(prefix);
+    while let Some((key, raw)) = entries.current() {
+        let Some(tail) = key.strip_prefix(prefix.as_slice()) else { break };
+        if let Ok(key) = std::str::from_utf8(tail) {
+            if key == "sevensave.owner" || matches!(account_field(key), Some("profile" | "settings" | "snapshot" | "lastConfig" | "seenVersion")) {
+                let value = decode(&raw)?;
+                if key != "sevensave.owner" {
+                    serde_json::from_str::<serde_json::Value>(&value).map_err(|_| "Не удалось прочитать данные игры".to_string())?;
+                }
+                values.insert(format!("river.{key}"), value);
+            }
         }
+        entries.advance();
     }
     Ok(values)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn imports_profiles_without_changing_original() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = "a".repeat(64);
+        let scoped = format!("ss-{id}.profile");
+        let nested = format!("ss-{id}.{}.settings", "b".repeat(64));
+        {
+            let mut db = DB::open(dir.path(), Options::default()).unwrap();
+            for key in ["profile", "snapshot", "guest.profile", &scoped, &nested, "relay", "ss-invalid.profile"] {
+                db.put(format!("_file://\0\x01river.{key}").as_bytes(), b"\x01{}").unwrap();
+            }
+            db.put(b"_file://\0\x01river.sevensave.owner",format!("\x01{id}").as_bytes()).unwrap();
+            db.flush().unwrap();
+        }
+        let result=read(dir.path()).unwrap();
+        assert_eq!(result.len(),6);
+        assert_eq!(result["river.sevensave.owner"],id);
+        assert_eq!(result[&format!("river.{nested}")],"{}");
+        assert_eq!(result,read(dir.path()).unwrap());
+    }
 }

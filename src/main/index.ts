@@ -74,6 +74,7 @@ function createWindow() {
 }
 
 function setupIpc() {
+  ipcMain.handle('launcher:profile', () => ({ raw: process.env.SEVENSAVE_PROFILE ?? null, riverCode: process.env.SEVENSAVE_RIVER_CODE ?? null }))
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, portable: isPortable() }))
   ipcMain.on('win:flash', (_e, on: boolean) => {
     if (win && !win.isFocused()) win.flashFrame(!!on)

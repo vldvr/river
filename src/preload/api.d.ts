@@ -18,6 +18,7 @@ export type UpdateState =
 
 /** То, что preload отдаёт окну как window.river. */
 export interface RiverApi {
+  launcherProfile(): Promise<{ raw: string | null; riverCode?: string | null }>
   info(): Promise<{ version: string; platform: string; portable: boolean }>
   flash(on: boolean): void
   toggleFullscreen(): void

@@ -1,3 +1,4 @@
+import { linkedCode } from '../lib/launcher'
 import { useRef, useState } from 'react'
 import { Copy, ImageSquare, Lock, Trash } from '@phosphor-icons/react'
 import { Avatar } from '../components/Avatar'
@@ -182,7 +183,7 @@ function RatingSection() {
           <button className="btn btn--sm" onClick={() => setShown(!shown)}>
             {shown ? 'Скрыть код' : 'Показать код'}
           </button>
-          <button className="btn btn--sm" onClick={() => setEntering(true)}>
+          <button className="btn btn--sm" disabled={!!linkedCode} onClick={() => setEntering(true)}>
             У меня есть код
           </button>
         </div>

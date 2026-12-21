@@ -14,6 +14,14 @@ async fn electron_saves(app: tauri::AppHandle) -> Result<BTreeMap<String, String
     tauri::async_runtime::spawn_blocking(move || migrate::read(&path)).await.map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+fn launcher_profile() -> serde_json::Value {
+    serde_json::json!({
+        "raw": std::env::var("SEVENSAVE_PROFILE").ok(),
+        "riverCode": std::env::var("SEVENSAVE_RIVER_CODE").ok(),
+    })
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -22,7 +30,7 @@ fn main() {
                 let _ = win.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![electron_saves])
+        .invoke_handler(tauri::generate_handler![launcher_profile, electron_saves])
         .run(tauri::generate_context!())
         .expect("Не удалось запустить Ривер");
 }

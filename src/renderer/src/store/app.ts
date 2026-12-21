@@ -1,4 +1,5 @@
 import type { Frame } from '../choreo/replay'
+import { launcherPlayer, linkedCode } from '../lib/launcher'
 import { create } from 'zustand'
 import type { CardBack, TableView } from '../../../protocol/index.ts'
 import type { UpdateState } from '../../../preload/api'
@@ -147,10 +148,16 @@ function initialProfile(): ProfileState {
   const p = load('profile', defaultProfile)
   if (!p.token || !p.secret) {
     p.token ||= randomToken()
-    p.secret ||= newRecoveryCode()
+    p.secret ||= linkedCode || newRecoveryCode()
     save('profile', p)
   }
-  return p
+  if (linkedCode && p.secret !== linkedCode) {
+    p.secret = linkedCode
+    p.rating = 1000
+    p.ratingGames = 0
+    p.migrated = true
+  }
+  return launcherPlayer ? { ...p, name: launcherPlayer.name, avatar: launcherPlayer.avatar } : p
 }
 
 let toastSeq = 0

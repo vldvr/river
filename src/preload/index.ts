@@ -8,6 +8,7 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
 }
 
 const api: RiverApi = {
+  launcherProfile: () => ipcRenderer.invoke('launcher:profile'),
   info: () => ipcRenderer.invoke('app:info'),
   flash: (on) => ipcRenderer.send('win:flash', on),
   toggleFullscreen: () => ipcRenderer.send('win:fullscreen'),
