@@ -1,12 +1,12 @@
 import { linkedCode } from '../lib/launcher'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Copy, ImageSquare, Lock, Trash } from '@phosphor-icons/react'
 import { Avatar } from '../components/Avatar'
 import { PlayingCard } from '../components/PlayingCard'
 import { BACKS, isOpen, unlockHint, unlockLeft } from '../lib/cosmetics'
 import { formatRecoveryCode, parseRecoveryCode } from '../lib/id'
 import { avatarFromFile } from '../lib/image'
-import { NoAccountError, restoreAccount } from '../net/rating'
+import { NoAccountError, refreshRating, restoreAccount } from '../net/rating'
 import { PLAYER_COLORS, useApp } from '../store/app'
 
 export function ProfileEditor({ autoFocus }: { autoFocus?: boolean }) {
@@ -106,6 +106,14 @@ export function ProfileEditor({ autoFocus }: { autoFocus?: boolean }) {
 function RatingSection() {
   const profile = useApp((s) => s.profile)
   const toast = useApp((s) => s.toast)
+  const atTable = useApp(s => s.screen === 'game')
+  const [supportId, setSupportId] = useState<string>()
+  useEffect(() => {
+    let active = true
+    setSupportId(undefined)
+    void refreshRating().then(id => { if (active) setSupportId(id) })
+    return () => { active = false }
+  }, [profile.secret])
   const [shown, setShown] = useState(false)
   const [entering, setEntering] = useState(false)
   const [input, setInput] = useState('')
@@ -142,6 +150,8 @@ function RatingSection() {
       <p className="row__hint">
         Рейтинг хранится на сервере. Считаются покер-партии от 15 раздач с другими людьми, без ботов. Код ниже вернёт рейтинг после переустановки или на другом компьютере: запиши его.
       </p>
+      {supportId && <p className="row__hint">ID для поддержки · <code style={{ userSelect: 'text' }}>{supportId}</code></p>}
+      {atTable && !linkedCode && <p className="row__hint">Чтобы сменить аккаунт рейтинга, сначала выйди из комнаты.</p>}
       {shown ? (
         <div className="rating-box__code">
           <span className="num">{formatRecoveryCode(profile.secret)}</span>
@@ -183,7 +193,7 @@ function RatingSection() {
           <button className="btn btn--sm" onClick={() => setShown(!shown)}>
             {shown ? 'Скрыть код' : 'Показать код'}
           </button>
-          <button className="btn btn--sm" disabled={!!linkedCode} onClick={() => setEntering(true)}>
+          <button className="btn btn--sm" disabled={!!linkedCode || atTable} onClick={() => setEntering(true)}>
             У меня есть код
           </button>
         </div>

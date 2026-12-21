@@ -75,6 +75,15 @@ const ENGINE_ERRORS: [RegExp, string][] = [
   [/rebuys are off/, 'Докупка выключена'],
 ]
 
+// A table can signal a settlement. Only the account service supplies the profile score.
+function syncSettlement(view: NonNullable<ReturnType<typeof useApp.getState>['view']>) {
+  const { you, view: previous, profile } = useApp.getState()
+  const mine = view.players.find(p => p.id === you)
+  if (!mine || mine.ratingGames <= profile.ratingGames) return
+  const before = previous?.players.find(p => p.id === you)
+  if (before?.ratingGames !== mine.ratingGames) void refreshRating()
+}
+
 function handlers(): SessionHandlers {
   return {
     onWelcome(you, view, avatars) {
@@ -84,10 +93,12 @@ function handlers(): SessionHandlers {
       resetScene(view)
     },
     onView(view) {
+      syncSettlement(view)
       set({ view })
       viewUpdate(view)
     },
     onEvents(_seq, events, view) {
+      syncSettlement(view)
       set({ view })
       enqueue(events, view)
     },

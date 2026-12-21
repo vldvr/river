@@ -472,6 +472,34 @@ describe('HostServer rating', () => {
     expect(host.view!.results.filter((r) => r.ratingDelta !== 0)).toHaveLength(2)
   })
 
+  it('applies a delayed settlement to the rematch without duplicating its delta', async () => {
+    const { svc } = fakeRatings()
+    const report = svc.report
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    svc.report = async r => { if (r.final) await gate; return report(r) }
+    const H = harness({ startingStack: 300 }, 7, svc)
+    const host = H.connect('Хост', 'host-token-0000000000')
+    const guest = H.connect('Аня', 'token-anya-000000000')
+    host.t.send({ t: 'account', ticket: 't:host-account' })
+    guest.t.send({ t: 'account', ticket: 't:anya-account' })
+    H.flush()
+    await settle()
+    host.t.send({ t: 'start' })
+    H.flush()
+    for (let i = 0; i < 200000 && H.server.state.phase !== 'finished'; i++) H.tick(300)
+    expect(H.server.state.phase).toBe('finished')
+    host.t.send({ t: 'again' })
+    H.flush()
+    expect(H.server.state.phase).toBe('lobby')
+    release()
+    await settle()
+    H.flush()
+    expect(host.view!.players.map(p => p.rating).sort()).toEqual([1190, 1210])
+    expect(guest.view!.players.map(p => p.ratingGames)).toEqual([6, 6])
+    expect(H.server.snapshot().game.players.every(p => p.ratingDelta === 0)).toBe(true)
+  })
+
   it('ignores tickets the server does not accept', async () => {
     const { svc } = fakeRatings()
     const H = harness({}, 1, svc)

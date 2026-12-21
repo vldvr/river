@@ -29,7 +29,7 @@ await run(null,null,async w=>{
  await w.evaluate(secret=>{
  localStorage.setItem('river.profile',JSON.stringify({name:'До обновления',secret,token:'legacy',rating:1532,ratingGames:41,migrated:true}))
  localStorage.setItem('river.settings',JSON.stringify({felt:'wine'}))
- localStorage.setItem('river.seenVersion',JSON.stringify('1.8.5'))
+ localStorage.setItem('river.seenVersion',JSON.stringify('1.8.6'))
  },code)
 })
 await run(owner,code,async w=>{

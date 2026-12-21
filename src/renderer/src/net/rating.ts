@@ -27,14 +27,19 @@ function legacy() {
   return p.migrated ? undefined : { rating: p.rating, games: p.ratingGames }
 }
 
-function remember(me: Me) {
+function remember(me: Me, secret: string) {
+  const p = useApp.getState().profile
+  if (p.secret !== secret || (p.migrated && p.ratingGames > me.games)) return
   useApp.getState().setProfile({ rating: me.rating, ratingGames: me.games, migrated: true })
 }
 
 /** Свежий рейтинг с сервера. Без сети остаётся последний известный. */
-export async function refreshRating(): Promise<void> {
+export async function refreshRating(): Promise<string | undefined> {
   try {
-    remember(await post<Me>('me', { secret: useApp.getState().profile.secret, legacy: legacy() }))
+    const secret = useApp.getState().profile.secret
+    const me = await post<Me>('me', { secret, legacy: legacy() })
+    remember(me, secret)
+    if (useApp.getState().profile.secret === secret) return me.id
   } catch {
     // нет сети: покажем последний известный
   }
@@ -56,7 +61,7 @@ export async function ticketFor(code: string): Promise<string> {
   const cached = tickets.get(key)
   if (cached && Date.now() - cached.at < 6 * 3600_000) return cached.ticket
   const r = await post<Me & { ticket: string }>('ticket', { secret, code, legacy: legacy() })
-  remember(r)
+  remember(r, secret)
   tickets.set(key, { ticket: r.ticket, at: Date.now() })
   return r.ticket
 }

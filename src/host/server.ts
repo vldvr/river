@@ -503,6 +503,7 @@ export class HostServer {
         // Один аккаунт за столом один раз: второе окно того же игрока не удвоит его в итоге.
         for (const [id, a] of this.accounts) if (a.account === r.account && id !== m.id && this.members.has(id)) return
         this.accounts.set(m.id, { account: r.account, ticket })
+        if (m.ratingGames > r.games) return
         m.rating = r.rating
         m.ratingGames = r.games
         const gp = findPlayer(this.game, m.id)
@@ -535,7 +536,12 @@ export class HostServer {
           if (this.accounts.get(p.id)?.account !== c.id) continue
           Object.assign(p, { rating: c.rating, ratingGames: c.games, ratingDelta: c.delta })
           const m = this.members.get(p.id)
-          if (m) Object.assign(m, { rating: c.rating, ratingGames: c.games })
+          if (!m || m.ratingGames > c.games) continue
+          const score = { rating: c.rating, ratingGames: c.games }
+          Object.assign(m, score)
+          // A rematch may have started while the previous result was in flight.
+          const current = findPlayer(this.game, p.id)
+          if (current && current !== p && current.ratingGames <= c.games) Object.assign(current, score)
         }
       }
       if (this.disposed) return
